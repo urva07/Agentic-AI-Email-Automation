@@ -1,0 +1,31 @@
+ingestion:
+  batch_size: 10
+  retry_attempts: 3
+  chunking:
+    chunk_size: 1000
+    chunk_overlap: 150
+
+connectors:
+  - type: local
+    enabled: true
+    config:
+      directory: "data"
+
+  - type: s3
+    enabled: false
+    config:
+      bucket: "your-bucket"
+      prefix: ""
+      credentials_secret: "aws-credentials"
+
+  - type: google_drive
+    enabled: false
+    config:
+      folder_id: "folder_123"
+      credentials_secret: "google-drive-secret"
+
+  - type: website
+    enabled: false
+    config:
+      urls:
+        - "https://example.com/docs"

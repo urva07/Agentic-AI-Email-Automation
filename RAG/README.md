@@ -9,19 +9,20 @@ generation, agent orchestration, and evaluation as separate components.
 ```text
 RAG/
 ├── data/
-│   ├── processed/
-│   └── raw/
 ├── docs/
 ├── src/
 │   └── agentic_rag/
 │       ├── agents/
 │       ├── api/
-│       ├── evaluation/
-│       ├── generation/
-│       ├── ingestion/
+│       ├── config/
 │       ├── memory/
 │       ├── observability/
-│       ├── retrieval/
+│       ├── pipeline/
+│       │   ├── chunking/
+│       │   ├── ingestion/
+│       │   ├── retrieval/
+│       │   ├── generation/
+│       │   └── evaluation/
 │       └── tools/
 └── tests/
     ├── integration/
@@ -32,29 +33,86 @@ RAG/
 
 - `agents/`: orchestration, agent state, and routing between tools.
 - `api/`: application entry points and HTTP interface.
-- `ingestion/`: document loading, chunking, and indexing workflows.
-- `retrieval/`: embeddings, vector-store access, retrieval, and reranking.
-- `generation/`: model interface and grounded response construction.
+- `config/`: ingestion YAML defaults, environment loading, and connector settings.
+- `pipeline/ingestion/`: document loading, chunking, and indexing workflows.
+  Its `connectors/`, `parsers/`, and `schemas/` packages are scaffolds for
+  source integrations, document formats, and document models.
+- `pipeline/chunking/`: chunking strategy scaffolds for fixed-size, recursive,
+  sentence-based, and semantic chunking.
+- `pipeline/retrieval/`: embeddings, vector-store access, retrieval, and reranking.
+- `pipeline/generation/`: model interface and grounded response construction.
 - `memory/`: conversation and session memory.
 - `tools/`: capabilities exposed to agents, such as document search.
-- `evaluation/`: evaluation datasets and retrieval/answer quality metrics.
+- `pipeline/evaluation/`: evaluation datasets and retrieval/answer quality metrics.
 - `observability/`: tracing, logging, and instrumentation.
 - `data/`: local input and derived data; keep private or generated files out of
   version control.
 - `tests/`: unit and integration tests.
 
-The modules are intentionally empty scaffolds. Choose model providers,
-frameworks, vector stores, and persistence implementations to fit the project.
+Import the implemented ingestion, chunking, embedding, and storage components
+through `agentic_rag.pipeline`.
+
+## Ingestion pipeline
+
+`IngestionPipeline.run()` yields parsed batches from its connectors. By
+default, ingestion creates enabled connectors from the configuration; callers
+can also supply connector instances explicitly. Parser selection uses each
+document's `metadata["mime_type"]`; missing or unsupported MIME types raise an
+error. A non-`None` checkpoint requires every supplied connector to support the
+`checkpoint` argument.
+PostgreSQL documents use the custom MIME type
+`application/vnd.agentic-rag.postgres-row`; their content must be UTF-8.
+
+The application entry point processes each ingestion batch through paragraph
+chunking, Pinecone embedding, and Pinecone storage before fetching the next
+batch. Paragraphs are separated by blank lines; the configured chunk size and
+overlap do not apply to this strategy. Empty batches of chunks are skipped.
+
+The local connector reads all files under its configured directory. Supported
+formats include PDF, DOCX, CSV, and JSON. Files without a registered MIME type,
+including the checked-in `data/.gitkeep` placeholder and `.txt` files,
+cause an error. Remove the placeholder locally before running the pipeline.
+Pinecone receives document text and vectors. Each run generates new chunk IDs,
+so rerunning it adds vectors rather than replacing previously indexed chunks.
+
+## Configuration
+
+Edit `src/agentic_rag/config/connectors/config.yaml` to select the source and
+set the ingestion batch size. The bundled configuration enables the local
+connector at `data`, relative to the working directory. Other bundled
+connector entries are disabled examples; configuration-based ingestion
+currently supports only local connectors and raises an error if another type
+is enabled.
+
+```python
+from agentic_rag.config import load_config, load_environment
+
+load_environment()  # Reads .env from the current working directory, if present.
+config = load_config()  # Or load_config("my-config.yaml").
+print(config.ingestion.batch_size)
+```
+
+`load_environment` leaves existing process environment variables unchanged.
+Set `PINECONE_API_KEY` and `PINECONE_INDEX_NAME` in the environment or a
+local `.env` file. `PINECONE_EMBEDDING_MODEL` is optional and defaults to
+`llama-text-embed-v2`. Keep credentials out of YAML and version control.
 
 ## Setup
 
 Requires Python 3.11 or newer.
 
+From the repository root:
+
 ```bash
 python -m venv .venv
 source .venv/bin/activate
-pip install -e ".[dev]"
+pip install -e "./RAG[dev]"
+cd RAG
 ```
 
-Copy `.env.example` to `.env` and set values when adding integrations that need
-configuration.
+Copy `.env.example` to `.env`, configure Pinecone, and place supported documents
+in `data`. Remove `data/.gitkeep` locally, then run:
+
+```bash
+python -m agentic_rag.app
+```
