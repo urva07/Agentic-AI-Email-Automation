@@ -1,12 +1,12 @@
 import unittest
 from uuid import UUID
 
-from src.agentic_rag.pipeline.chunking.base_chunker import BaseChunker
-from src.agentic_rag.pipeline.chunking.fixed_size import FixedSizeChunker
-from src.agentic_rag.pipeline.chunking.recursive import RecursiveChunker
-from src.agentic_rag.pipeline.chunking.semantic import SemanticChunker
-from src.agentic_rag.pipeline.chunking.sentence import SentenceChunker
-from src.agentic_rag.pipeline.chunking.paragraph import ParagraphChunker
+from src.pipeline.chunking.base_chunker import BaseChunker
+from src.pipeline.chunking.fixed_size import FixedSizeChunker
+from src.pipeline.chunking.recursive import RecursiveChunker
+from src.pipeline.chunking.semantic import SemanticChunker
+from src.pipeline.chunking.sentence import SentenceChunker
+from src.pipeline.chunking.paragraph import ParagraphChunker
 
 
 class ChunkingScaffoldTests(unittest.TestCase):

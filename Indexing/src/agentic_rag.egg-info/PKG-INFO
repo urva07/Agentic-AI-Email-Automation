@@ -28,23 +28,21 @@ generation, agent orchestration, and evaluation as separate components.
 ```text
 RAG/
 ├── data/
-│   ├── processed/
-│   └── raw/
 ├── docs/
 ├── src/
-│   └── agentic_rag/
-│       ├── agents/
-│       ├── api/
-│       ├── config/
-│       ├── memory/
-│       ├── observability/
-│       ├── pipeline/
-│       │   ├── chunking/
-│       │   ├── ingestion/
-│       │   ├── retrieval/
-│       │   ├── generation/
-│       │   └── evaluation/
-│       └── tools/
+│   ├── agents/
+│   ├── api/
+│   ├── app.py
+│   ├── config/
+│   ├── memory/
+│   ├── observability/
+│   ├── pipeline/
+│   │   ├── chunking/
+│   │   ├── ingestion/
+│   │   ├── retrieval/
+│   │   ├── generation/
+│   │   └── evaluation/
+│   └── tools/
 └── tests/
     ├── integration/
     └── unit/
@@ -70,59 +68,70 @@ RAG/
   version control.
 - `tests/`: unit and integration tests.
 
-The modules are intentionally empty scaffolds. Choose model providers,
-frameworks, vector stores, and persistence implementations to fit the project.
-Import stage modules through `agentic_rag.pipeline`, for example
-`agentic_rag.pipeline.ingestion`.
+Import the implemented ingestion, chunking, embedding, and storage components
+through top-level packages such as `pipeline`.
+
+## Ingestion pipeline
+
+`IngestionPipeline.run()` yields parsed batches from its connectors. By
+default, ingestion creates enabled connectors from the configuration; callers
+can also supply connector instances explicitly. Parser selection uses each
+document's `metadata["mime_type"]`; missing or unsupported MIME types raise an
+error. A non-`None` checkpoint requires every supplied connector to support the
+`checkpoint` argument.
+PostgreSQL documents use the custom MIME type
+`application/vnd.agentic-rag.postgres-row`; their content must be UTF-8.
+
+The application entry point processes each ingestion batch through paragraph
+chunking, Pinecone embedding, and Pinecone storage before fetching the next
+batch. Paragraphs are separated by blank lines; the configured chunk size and
+overlap do not apply to this strategy. Empty batches of chunks are skipped.
+
+The local connector reads all files under its configured directory. Supported
+formats include PDF, DOCX, CSV, and JSON. Files without a registered MIME type,
+including the checked-in `data/.gitkeep` placeholder and `.txt` files,
+cause an error. Remove the placeholder locally before running the pipeline.
+Pinecone receives document text and vectors. Each run generates new chunk IDs,
+so rerunning it adds vectors rather than replacing previously indexed chunks.
 
 ## Configuration
 
-Load the bundled `config/defaults.yaml`, or pass a path to a complete YAML
-file. The bundled connector IDs and URLs are examples; replace them before
-using those sources.
+Edit `src/config/connectors/config.yaml` to select the source and
+set the ingestion batch size. The bundled configuration enables the local
+connector at `data`, relative to the working directory. Other bundled
+connector entries are disabled examples; configuration-based ingestion
+currently supports only local connectors and raises an error if another type
+is enabled.
 
 ```python
-from agentic_rag.config import load_environment, load_ingestion_config
+from config import load_config, load_environment
 
 load_environment()  # Reads .env from the current working directory, if present.
-ingestion = load_ingestion_config()  # Or load_ingestion_config("my-config.yaml").
-print(ingestion.ingestion.chunking.chunk_size)
+config = load_config()  # Or load_config("my-config.yaml").
+print(config.ingestion.batch_size)
 ```
 
 `load_environment` leaves existing process environment variables unchanged.
-Read application settings and credentials from the environment as integrations
-are added; no variable names or authentication methods are prescribed yet.
-Keep credentials out of YAML and version control.
-
-The existing `agentic_rag.config.ConnectorConfig` classes remain available
-for explicitly constructing source settings. For example:
-
-```python
-from pathlib import Path
-
-from agentic_rag.config import ConnectorConfig, LocalConfig, S3Config
-
-config = ConnectorConfig(
-    local=LocalConfig(paths=(Path("data/raw"),)),
-    s3=S3Config(bucket="document-bucket", prefix="documents/"),
-)
-```
-
-Google Drive, Slack, PostgreSQL, and website settings are available through
-`GoogleDriveConfig`, `SlackConfig`, `PostgresConfig`, and `WebsiteConfig`.
-Each source accepts an `options` mapping for provider-specific settings. The
-explicit objects are separate from the YAML loader and do not implement
-connectors.
+Set `PINECONE_API_KEY` and `PINECONE_INDEX_NAME` in the environment or a
+local `.env` file. `PINECONE_EMBEDDING_MODEL` is optional and defaults to
+`llama-text-embed-v2`. Keep credentials out of YAML and version control.
 
 ## Setup
 
 Requires Python 3.11 or newer.
 
+From the repository root:
+
 ```bash
 python -m venv .venv
 source .venv/bin/activate
-pip install -e ".[dev]"
+pip install -e "./RAG[dev]"
+cd RAG
 ```
 
-Copy `.env.example` to `.env` when adding integrations that need environment
-variables.
+Copy `.env.example` to `.env`, configure Pinecone, and place supported documents
+in `data`. Remove `data/.gitkeep` locally, then run:
+
+```bash
+python -m app
+```

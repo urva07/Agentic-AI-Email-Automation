@@ -3,13 +3,13 @@ import unittest
 from pathlib import Path
 from unittest.mock import MagicMock
 
-from agentic_rag.pipeline.ingestion.connectors.base_connector import BaseConnector
-from agentic_rag.pipeline.ingestion.connectors.google_drive import GoogleDriveConnector
-from agentic_rag.pipeline.ingestion.connectors.local import LocalConnector
-from agentic_rag.pipeline.ingestion.connectors.postgres import PostgresConnector
-from agentic_rag.pipeline.ingestion.connectors.s3 import S3Connector
-from agentic_rag.pipeline.ingestion.connectors.slack import SlackConnector
-from agentic_rag.pipeline.ingestion.connectors.website import WebsiteConnector
+from src.pipeline.ingestion.connectors.base_connector import BaseConnector
+from src.pipeline.ingestion.connectors.google_drive import GoogleDriveConnector
+from src.pipeline.ingestion.connectors.local import LocalConnector
+from src.pipeline.ingestion.connectors.postgres import PostgresConnector
+from src.pipeline.ingestion.connectors.s3 import S3Connector
+from src.pipeline.ingestion.connectors.slack import SlackConnector
+from src.pipeline.ingestion.connectors.website import WebsiteConnector
 
 
 class ConnectorScaffoldTests(unittest.TestCase):

@@ -1,7 +1,7 @@
 from .base_connector import BaseConnector
 import mimetypes
 from pathlib import Path
-from agentic_rag.config import config
+from config import config
 
 
 BATCH_SIZE = config.ingestion.batch_size

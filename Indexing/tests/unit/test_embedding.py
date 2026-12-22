@@ -1,6 +1,6 @@
 import unittest
 
-from src.agentic_rag.pipeline.embedding.pinecone import PineconeEmbedder
+from src.pipeline.embedding.pinecone import PineconeEmbedder
 
 
 class MockPineconeClient:

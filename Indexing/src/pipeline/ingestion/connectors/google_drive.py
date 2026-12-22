@@ -8,7 +8,7 @@ from google.auth import default
 from google.oauth2 import service_account
 from googleapiclient.discovery import build
 
-from agentic_rag.config import config
+from config import config
 
 from .base_connector import BaseConnector
 

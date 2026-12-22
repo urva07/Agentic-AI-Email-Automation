@@ -3,10 +3,10 @@
 from collections.abc import Iterable, Iterator, Mapping
 from typing import Any
 
-from agentic_rag.config import config
-from agentic_rag.config.connectors.local import LocalConfig
-from agentic_rag.pipeline.ingestion.parsers.base_parser import BaseParser
-from agentic_rag.pipeline.ingestion.parsers.registry import get_parser
+from config import config
+from config.connectors.local import LocalConfig
+from pipeline.ingestion.parsers.base_parser import BaseParser
+from pipeline.ingestion.parsers.registry import get_parser
 
 from .connectors.base_connector import BaseConnector
 from .connectors.local import LocalConnector

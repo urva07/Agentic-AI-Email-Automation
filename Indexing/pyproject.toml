@@ -26,14 +26,18 @@ dev = [
     "ruff>=0.6",
 ]
 
+[tool.setuptools]
+py-modules = ["app"]
+
 [tool.setuptools.packages.find]
 where = ["src"]
 
 [tool.setuptools.package-data]
-"agentic_rag.config.connectors" = ["config.yaml"]
+"config.connectors" = ["config.yaml"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+pythonpath = ["src"]
 
 [tool.ruff]
 line-length = 88

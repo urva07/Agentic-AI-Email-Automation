@@ -11,19 +11,19 @@ RAG/
 ├── data/
 ├── docs/
 ├── src/
-│   └── agentic_rag/
-│       ├── agents/
-│       ├── api/
-│       ├── config/
-│       ├── memory/
-│       ├── observability/
-│       ├── pipeline/
-│       │   ├── chunking/
-│       │   ├── ingestion/
-│       │   ├── retrieval/
-│       │   ├── generation/
-│       │   └── evaluation/
-│       └── tools/
+│   ├── agents/
+│   ├── api/
+│   ├── app.py
+│   ├── config/
+│   ├── memory/
+│   ├── observability/
+│   ├── pipeline/
+│   │   ├── chunking/
+│   │   ├── ingestion/
+│   │   ├── retrieval/
+│   │   ├── generation/
+│   │   └── evaluation/
+│   └── tools/
 └── tests/
     ├── integration/
     └── unit/
@@ -50,7 +50,7 @@ RAG/
 - `tests/`: unit and integration tests.
 
 Import the implemented ingestion, chunking, embedding, and storage components
-through `agentic_rag.pipeline`.
+through top-level packages such as `pipeline`.
 
 ## Ingestion pipeline
 
@@ -77,7 +77,7 @@ so rerunning it adds vectors rather than replacing previously indexed chunks.
 
 ## Configuration
 
-Edit `src/agentic_rag/config/connectors/config.yaml` to select the source and
+Edit `src/config/connectors/config.yaml` to select the source and
 set the ingestion batch size. The bundled configuration enables the local
 connector at `data`, relative to the working directory. Other bundled
 connector entries are disabled examples; configuration-based ingestion
@@ -85,7 +85,7 @@ currently supports only local connectors and raises an error if another type
 is enabled.
 
 ```python
-from agentic_rag.config import load_config, load_environment
+from config import load_config, load_environment
 
 load_environment()  # Reads .env from the current working directory, if present.
 config = load_config()  # Or load_config("my-config.yaml").
@@ -114,5 +114,5 @@ Copy `.env.example` to `.env`, configure Pinecone, and place supported documents
 in `data`. Remove `data/.gitkeep` locally, then run:
 
 ```bash
-python -m agentic_rag.app
+python -m app
 ```

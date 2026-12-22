@@ -1,4 +1,4 @@
-from agentic_rag.api.pinecone import PineconeClient
+from integrations.pinecone import PineconeClient
 
 
 class PineconeStorage:

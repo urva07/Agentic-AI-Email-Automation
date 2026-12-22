@@ -1,6 +1,6 @@
 import unittest
 
-from agentic_rag.config.settings import ApplicationSettings
+from src.config.settings import ApplicationSettings
 
 
 class ApplicationConfigTests(unittest.TestCase):

@@ -2,8 +2,8 @@
 
 from collections.abc import Iterator
 
-from agentic_rag.api.pinecone import PineconeClient
-from agentic_rag.pipeline import (
+from integrations.pinecone import PineconeClient
+from pipeline import (
     IngestionPipeline,
     ParagraphChunker,
     PineconeEmbedder,

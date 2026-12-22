@@ -7,8 +7,8 @@ from typing import Any
 
 import psycopg
 
-from agentic_rag.config import config
-from agentic_rag.pipeline.ingestion.mime_types import POSTGRES_ROW
+from config import config
+from pipeline.ingestion.mime_types import POSTGRES_ROW
 
 from .base_connector import BaseConnector
 

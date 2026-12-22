@@ -6,7 +6,7 @@ from unittest.mock import patch
 
 from pydantic import ValidationError
 
-from agentic_rag.config import (
+from src.config import (
     application_settings,
     config,
     load_application_settings,

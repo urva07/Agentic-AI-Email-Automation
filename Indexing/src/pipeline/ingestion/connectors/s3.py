@@ -7,7 +7,7 @@ from typing import Any
 
 import boto3
 
-from agentic_rag.config import config
+from config import config
 
 from .base_connector import BaseConnector
 

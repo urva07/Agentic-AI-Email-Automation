@@ -3,10 +3,10 @@ import unittest
 from pathlib import Path
 from unittest.mock import MagicMock, patch
 
-from agentic_rag import app
-from agentic_rag.config.connectors.settings import IngestionConfig
-from agentic_rag.pipeline.ingestion import pipeline as ingestion_pipeline
-from agentic_rag.pipeline.ingestion.pipeline import UnsupportedMimeTypeError
+from src import app
+from src.config.connectors.settings import IngestionConfig
+from src.pipeline.ingestion import pipeline as ingestion_pipeline
+from src.pipeline.ingestion.pipeline import UnsupportedMimeTypeError
 
 
 def local_config(directory):

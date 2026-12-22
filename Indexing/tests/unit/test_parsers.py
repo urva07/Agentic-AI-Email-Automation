@@ -1,6 +1,6 @@
 import unittest
 
-from agentic_rag.pipeline.ingestion.parsers.base_parser import BaseParser
+from src.pipeline.ingestion.parsers.base_parser import BaseParser
 
 
 class BaseParserTests(unittest.TestCase):

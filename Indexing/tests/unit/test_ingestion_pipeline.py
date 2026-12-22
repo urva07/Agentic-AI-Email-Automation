@@ -3,12 +3,12 @@ import unittest
 from pathlib import Path
 from unittest.mock import MagicMock, patch
 
-from agentic_rag.config.connectors.settings import IngestionConfig
-from agentic_rag.pipeline.ingestion import pipeline as ingestion_pipeline
-from agentic_rag.pipeline.ingestion.connectors.local import LocalConnector
-from agentic_rag.pipeline.ingestion.connectors.postgres import PostgresConnector
-from agentic_rag.pipeline.ingestion.parsers.base_parser import BaseParser
-from agentic_rag.pipeline.ingestion.pipeline import (
+from src.config.connectors.settings import IngestionConfig
+from src.pipeline.ingestion import pipeline as ingestion_pipeline
+from src.pipeline.ingestion.connectors.local import LocalConnector
+from src.pipeline.ingestion.connectors.postgres import PostgresConnector
+from src.pipeline.ingestion.parsers.base_parser import BaseParser
+from src.pipeline.ingestion.pipeline import (
     IngestionPipeline,
     UnsupportedMimeTypeError,
     run_ingestion_pipeline,

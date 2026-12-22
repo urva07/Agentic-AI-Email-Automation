@@ -1,6 +1,6 @@
 import unittest
 
-from src.agentic_rag.pipeline.storage.pinecone import PineconeStorage
+from src.pipeline.storage.pinecone import PineconeStorage
 
 
 class MockPineconeClient:
