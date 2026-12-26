@@ -66,9 +66,6 @@ class PostmarkIntegration(EmailSender):
             return await client.outbound.send(message)
 
 
-client = PostmarkIntegration()
-
-
 async def send_email(
     to: str,
     subject: str,
@@ -78,7 +75,7 @@ async def send_email(
     message_stream: str | None = None,
 ) -> Any:
     """Module-level API for sending one email through Postmark."""
-    return await client.send_email(
+    return await PostmarkIntegration().send_email(
         to=to,
         subject=subject,
         text_body=text_body,

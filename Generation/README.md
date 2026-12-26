@@ -32,6 +32,10 @@ password or commit the app password. Gmail SMTP uses TLS on port 465. For
 Postmark, set `POSTMARK_SERVER_TOKEN` and `POSTMARK_SENDER_EMAIL`; optionally set
 `POSTMARK_MESSAGE_STREAM`. For example, from asynchronous Generation code:
 
+The selected sender is initialized when `email_senders` is imported, so its
+provider and credentials must already be configured. `send_email` reuses that
+instance; restart the process after changing the provider or credentials.
+
 ```python
 from email_senders import send_email
 

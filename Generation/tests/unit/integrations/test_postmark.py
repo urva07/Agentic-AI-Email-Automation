@@ -19,6 +19,7 @@ class PostmarkIntegrationTests(unittest.IsolatedAsyncioTestCase):
             patch.dict(
                 os.environ,
                 {
+                    "EMAIL_PROVIDER": "postmark",
                     "POSTMARK_SERVER_TOKEN": "test-token",
                     "POSTMARK_SENDER_EMAIL": "sender@example.com",
                 },
@@ -29,7 +30,9 @@ class PostmarkIntegrationTests(unittest.IsolatedAsyncioTestCase):
                 server_token="test-token", sender="sender@example.com"
             )
             with (
-                patch.object(postmark, "client", integration),
+                patch.object(
+                    postmark, "PostmarkIntegration", return_value=integration
+                ) as sender,
                 patch.object(
                     postmark.postmark, "ServerClient", return_value=client
                 ) as server_client,
@@ -42,6 +45,7 @@ class PostmarkIntegrationTests(unittest.IsolatedAsyncioTestCase):
                 )
 
         self.assertEqual(result, {"message_id": "test"})
+        sender.assert_called_once_with()
         server_client.assert_called_once_with("test-token")
         client.outbound.send.assert_awaited_once_with(
             {

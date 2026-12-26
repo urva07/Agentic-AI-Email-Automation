@@ -6,6 +6,8 @@ from config.environment import load_generation_environment
 from utils.logger import logger
 
 from .base import EmailSender
+from .gmail import GmailIntegration
+from .postmark import PostmarkIntegration
 
 
 def get_email_sender() -> EmailSender:
@@ -13,15 +15,14 @@ def get_email_sender() -> EmailSender:
     load_generation_environment()
     provider = os.getenv("EMAIL_PROVIDER", "").strip().lower()
     if provider == "gmail":
-        from .gmail import GmailIntegration
-
         return GmailIntegration()
     if provider == "postmark":
-        from .postmark import PostmarkIntegration
-
         return PostmarkIntegration()
     logger.warning("email_senders.invalid_provider")
     raise ValueError("EMAIL_PROVIDER must be 'gmail' or 'postmark'")
+
+
+_email_sender = get_email_sender()
 
 
 async def send_email(
@@ -32,7 +33,7 @@ async def send_email(
     reply_to: str | None = None,
 ) -> object | None:
     """Send email using the configured provider."""
-    return await get_email_sender().send_email(
+    return await _email_sender.send_email(
         to=to,
         subject=subject,
         text_body=text_body,

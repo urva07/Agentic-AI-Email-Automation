@@ -12,9 +12,11 @@ with (
     patch.dict(
         os.environ,
         {
-            "POSTMARK_SERVER_TOKEN": "test-token",
-            "POSTMARK_SENDER_EMAIL": "sender@example.com",
+            "EMAIL_PROVIDER": "gmail",
+            "GMAIL_EMAIL": "sender@example.com",
+            "GMAIL_APP_PASSWORD": "test-password",
         },
+        clear=True,
     ),
 ):
     from Generation import email_senders
@@ -34,21 +36,67 @@ class EmailSenderTests(unittest.IsolatedAsyncioTestCase):
         self.assertTrue(issubclass(GmailIntegration, email_senders.EmailSender))
         self.assertTrue(issubclass(PostmarkIntegration, email_senders.EmailSender))
 
-    def test_import_does_not_require_provider_or_credentials(self):
+    def test_import_initializes_sender_for_each_provider(self):
         code = """
+import asyncio
 import os
-import sys
+import dotenv
+from unittest.mock import AsyncMock, patch
+dotenv.load_dotenv = lambda *args, **kwargs: False
+import email_senders
+expected = {'gmail': 'GmailIntegration', 'postmark': 'PostmarkIntegration'}
+assert type(email_senders._email_sender).__name__ == expected[os.environ['EMAIL_PROVIDER']]
+mock_send = AsyncMock(return_value='sent')
+with patch.object(email_senders._email_sender, 'send_email', mock_send), \\
+     patch.object(email_senders, 'get_email_sender', side_effect=AssertionError('recreated sender')):
+    for _ in range(2):
+        assert asyncio.run(email_senders.send_email('to@example.com', 'subject', 'body')) == 'sent'
+assert mock_send.await_count == 2
+"""
+        for provider, credentials in (
+            ("gmail", {"GMAIL_EMAIL": "sender@example.com", "GMAIL_APP_PASSWORD": "test-password"}),
+            ("postmark", {"POSTMARK_SERVER_TOKEN": "test-token", "POSTMARK_SENDER_EMAIL": "sender@example.com"}),
+        ):
+            with self.subTest(provider=provider):
+                result = subprocess.run(
+                    [sys.executable, "-c", code],
+                    cwd=generation_path,
+                    env={"PYTHONDONTWRITEBYTECODE": "1", "EMAIL_PROVIDER": provider, **credentials},
+                    capture_output=True,
+                    text=True,
+                    check=False,
+                )
+                self.assertEqual(result.returncode, 0, result.stderr)
+
+    def test_import_requires_provider_and_credentials(self):
+        code = """
 import dotenv
 dotenv.load_dotenv = lambda *args, **kwargs: False
 import email_senders
-assert 'email_senders.postmark' not in sys.modules
-os.environ.update(
-    EMAIL_PROVIDER='gmail',
-    GMAIL_EMAIL='sender@example.com',
-    GMAIL_APP_PASSWORD='test-password',
-)
-assert type(email_senders.get_email_sender()).__name__ == 'GmailIntegration'
-assert 'email_senders.postmark' not in sys.modules
+"""
+        for environment, message in (
+            ({}, "EMAIL_PROVIDER"),
+            ({"EMAIL_PROVIDER": "other"}, "EMAIL_PROVIDER"),
+            ({"EMAIL_PROVIDER": "gmail"}, "GMAIL_EMAIL"),
+            ({"EMAIL_PROVIDER": "postmark"}, "POSTMARK_SERVER_TOKEN"),
+        ):
+            with self.subTest(environment=environment):
+                result = subprocess.run(
+                    [sys.executable, "-c", code],
+                    cwd=generation_path,
+                    env={"PYTHONDONTWRITEBYTECODE": "1", **environment},
+                    capture_output=True,
+                    text=True,
+                    check=False,
+                )
+                self.assertNotEqual(result.returncode, 0)
+                self.assertIn(message, result.stderr)
+
+    def test_pinecone_import_does_not_require_email_configuration(self):
+        code = """
+import dotenv
+dotenv.load_dotenv = lambda *args, **kwargs: False
+from integrations.pinecone import PineconeIntegration
 """
         result = subprocess.run(
             [sys.executable, "-c", code],
@@ -74,13 +122,15 @@ assert 'email_senders.postmark' not in sys.modules
             patch("Generation.email_senders.gmail.smtplib.SMTP_SSL") as smtp,
         ):
             smtp.return_value.__enter__.return_value.send_message.return_value = {}
-            self.assertIsInstance(email_senders.get_email_sender(), GmailIntegration)
-            result = await email_senders.send_email(
-                to="recipient@example.com",
-                subject="Hello",
-                text_body="body",
-                reply_to="reply@example.com",
-            )
+            sender = email_senders.get_email_sender()
+            self.assertIsInstance(sender, GmailIntegration)
+            with patch.object(email_senders, "_email_sender", sender):
+                result = await email_senders.send_email(
+                    to="recipient@example.com",
+                    subject="Hello",
+                    text_body="body",
+                    reply_to="reply@example.com",
+                )
         self.assertIsNone(result)
         server = smtp.return_value.__enter__.return_value
         server.login.assert_called_once_with("sender@example.com", "test-password")
@@ -108,10 +158,12 @@ assert 'email_senders.postmark' not in sys.modules
                 return_value=client,
             ) as server_client,
         ):
-            self.assertIsInstance(email_senders.get_email_sender(), PostmarkIntegration)
-            result = await email_senders.send_email(
-                to="recipient@example.com", subject="Hello", text_body="body"
-            )
+            sender = email_senders.get_email_sender()
+            self.assertIsInstance(sender, PostmarkIntegration)
+            with patch.object(email_senders, "_email_sender", sender):
+                result = await email_senders.send_email(
+                    to="recipient@example.com", subject="Hello", text_body="body"
+                )
         self.assertEqual(result, {"message_id": "test"})
         server_client.assert_called_once_with("test-token")
         client.outbound.send.assert_awaited_once_with(

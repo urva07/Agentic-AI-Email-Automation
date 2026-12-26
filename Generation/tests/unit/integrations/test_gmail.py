@@ -9,7 +9,17 @@ from unittest.mock import AsyncMock, MagicMock, patch
 
 
 generation_path = str(Path(__file__).resolve().parents[3])
-with patch.object(sys, "path", [generation_path, *sys.path]):
+with (
+    patch.object(sys, "path", [generation_path, *sys.path]),
+    patch.dict(
+        os.environ,
+        {
+            "EMAIL_PROVIDER": "gmail",
+            "GMAIL_EMAIL": "sender@example.com",
+            "GMAIL_APP_PASSWORD": "test-password",
+        },
+    ),
+):
     from Generation.integrations import GmailIntegration as ExportedGmailIntegration
     from Generation.integrations import send_gmail
     from Generation.email_senders.gmail import GmailIntegration, send_email
