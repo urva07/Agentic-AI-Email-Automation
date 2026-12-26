@@ -1,0 +1,143 @@
+import os
+import subprocess
+import sys
+import unittest
+from pathlib import Path
+from unittest.mock import AsyncMock, MagicMock, patch
+
+
+generation_path = str(Path(__file__).resolve().parents[3])
+with (
+    patch.object(sys, "path", [generation_path, *sys.path]),
+    patch.dict(
+        os.environ,
+        {
+            "POSTMARK_SERVER_TOKEN": "test-token",
+            "POSTMARK_SENDER_EMAIL": "sender@example.com",
+        },
+    ),
+):
+    from Generation import email_senders
+    from Generation.email_senders.gmail import GmailIntegration
+    from Generation.email_senders.postmark import PostmarkIntegration
+
+
+class EmailSenderTests(unittest.IsolatedAsyncioTestCase):
+    def setUp(self):
+        environment = patch.object(email_senders, "load_generation_environment")
+        environment.start()
+        self.addCleanup(environment.stop)
+
+    def test_sender_interface_is_abstract_and_implemented_by_both_providers(self):
+        with self.assertRaises(TypeError):
+            email_senders.EmailSender()
+        self.assertTrue(issubclass(GmailIntegration, email_senders.EmailSender))
+        self.assertTrue(issubclass(PostmarkIntegration, email_senders.EmailSender))
+
+    def test_import_does_not_require_provider_or_credentials(self):
+        code = """
+import os
+import sys
+import dotenv
+dotenv.load_dotenv = lambda *args, **kwargs: False
+import email_senders
+assert 'email_senders.postmark' not in sys.modules
+os.environ.update(
+    EMAIL_PROVIDER='gmail',
+    GMAIL_EMAIL='sender@example.com',
+    GMAIL_APP_PASSWORD='test-password',
+)
+assert type(email_senders.get_email_sender()).__name__ == 'GmailIntegration'
+assert 'email_senders.postmark' not in sys.modules
+"""
+        result = subprocess.run(
+            [sys.executable, "-c", code],
+            cwd=generation_path,
+            env={"PYTHONDONTWRITEBYTECODE": "1"},
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+
+    async def test_gmail_selection_and_common_send(self):
+        with (
+            patch.dict(
+                os.environ,
+                {
+                    "EMAIL_PROVIDER": " Gmail ",
+                    "GMAIL_EMAIL": "sender@example.com",
+                    "GMAIL_APP_PASSWORD": "test-password",
+                },
+                clear=True,
+            ),
+            patch("Generation.email_senders.gmail.smtplib.SMTP_SSL") as smtp,
+        ):
+            smtp.return_value.__enter__.return_value.send_message.return_value = {}
+            self.assertIsInstance(email_senders.get_email_sender(), GmailIntegration)
+            result = await email_senders.send_email(
+                to="recipient@example.com",
+                subject="Hello",
+                text_body="body",
+                reply_to="reply@example.com",
+            )
+        self.assertIsNone(result)
+        server = smtp.return_value.__enter__.return_value
+        server.login.assert_called_once_with("sender@example.com", "test-password")
+        message = server.send_message.call_args.args[0]
+        self.assertEqual(str(message["To"]), "recipient@example.com")
+        self.assertEqual(str(message["Reply-To"]), "reply@example.com")
+
+    async def test_postmark_selection_and_common_send(self):
+        client = MagicMock()
+        client.__aenter__.return_value = client
+        client.outbound.send = AsyncMock(return_value={"message_id": "test"})
+        with (
+            patch.dict(
+                os.environ,
+                {
+                    "EMAIL_PROVIDER": "postmark",
+                    "POSTMARK_SERVER_TOKEN": "test-token",
+                    "POSTMARK_SENDER_EMAIL": "sender@example.com",
+                    "POSTMARK_MESSAGE_STREAM": "outbound",
+                },
+                clear=True,
+            ),
+            patch(
+                "Generation.email_senders.postmark.postmark.ServerClient",
+                return_value=client,
+            ) as server_client,
+        ):
+            self.assertIsInstance(email_senders.get_email_sender(), PostmarkIntegration)
+            result = await email_senders.send_email(
+                to="recipient@example.com", subject="Hello", text_body="body"
+            )
+        self.assertEqual(result, {"message_id": "test"})
+        server_client.assert_called_once_with("test-token")
+        client.outbound.send.assert_awaited_once_with(
+            {
+                "sender": "sender@example.com",
+                "to": "recipient@example.com",
+                "subject": "Hello",
+                "text_body": "body",
+                "message_stream": "outbound",
+            }
+        )
+
+    def test_requires_valid_provider(self):
+        for value in (None, "", "other"):
+            with self.subTest(provider=value):
+                environment = {} if value is None else {"EMAIL_PROVIDER": value}
+                with patch.dict(os.environ, environment, clear=True):
+                    with self.assertRaisesRegex(ValueError, "EMAIL_PROVIDER"):
+                        email_senders.get_email_sender()
+
+    def test_requires_selected_provider_credentials(self):
+        for provider, setting in (
+            ("gmail", "GMAIL_EMAIL"),
+            ("postmark", "POSTMARK_SERVER_TOKEN"),
+        ):
+            with self.subTest(provider=provider):
+                with patch.dict(os.environ, {"EMAIL_PROVIDER": provider}, clear=True):
+                    with self.assertRaisesRegex(ValueError, setting):
+                        email_senders.get_email_sender()

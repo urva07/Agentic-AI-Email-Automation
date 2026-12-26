@@ -64,16 +64,19 @@ PostgreSQL documents use the custom MIME type
 `application/vnd.agentic-rag.postgres-row`; their content must be UTF-8.
 
 The application entry point processes each ingestion batch through paragraph
-chunking, Pinecone embedding, and Pinecone storage before fetching the next
-batch. Paragraphs are separated by blank lines; the configured chunk size and
-overlap do not apply to this strategy. Empty batches of chunks are skipped.
+chunking and upserts the resulting documents through Pinecone's Documents API
+before fetching the next batch. The index must have an embedding-enabled string
+field matching `PINECONE_CONTENT_FIELD` (default `chunk_text`). Paragraphs are
+separated by blank lines; the configured chunk size and overlap do not apply to
+this strategy. Empty batches of chunks are skipped.
 
 The local connector reads all files under its configured directory. Supported
 formats include PDF, DOCX, CSV, and JSON. Files without a registered MIME type,
 including the checked-in `data/.gitkeep` placeholder and `.txt` files,
 cause an error. Remove the placeholder locally before running the pipeline.
-Pinecone receives document text and vectors. Each run generates new chunk IDs,
-so rerunning it adds vectors rather than replacing previously indexed chunks.
+Pinecone embeds the content field using the model configured in the index schema.
+Each run generates new chunk IDs, so rerunning it adds documents rather than
+replacing previously indexed chunks.
 
 ## Configuration
 
@@ -94,8 +97,10 @@ print(config.ingestion.batch_size)
 
 `load_environment` leaves existing process environment variables unchanged.
 Set `PINECONE_API_KEY` and `PINECONE_INDEX_NAME` in the environment or a
-local `.env` file. `PINECONE_EMBEDDING_MODEL` is optional and defaults to
-`llama-text-embed-v2`. Keep credentials out of YAML and version control.
+local `.env` file. Set `PINECONE_CONTENT_FIELD` to the embedding-enabled string
+field in the document index, or keep its default `chunk_text`. The embedding model
+is configured in the Pinecone index schema. Keep credentials out of YAML and
+version control.
 
 ## Setup
 

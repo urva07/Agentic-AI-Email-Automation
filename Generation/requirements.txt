@@ -1,0 +1,9 @@
+fastapi>=0.115,<1
+langchain-openai>=1.0,<2
+langchain-google-genai>=2.1,<5
+langgraph>=1.0,<2
+postmark-python>=0.3,<0.4
+pinecone>=10.1,<12
+python-dotenv>=1.0,<2
+structlog>=24.1,<26
+uvicorn>=0.30,<1

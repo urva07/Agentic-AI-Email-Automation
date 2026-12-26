@@ -10,6 +10,7 @@ class PineconeClient:
         api_key: str | None = None,
         index_name: str | None = None,
         embedding_model: str | None = None,
+        content_field: str | None = None,
     ):
         api_key = api_key or os.getenv("PINECONE_API_KEY")
         index_name = index_name or os.getenv("PINECONE_INDEX_NAME")
@@ -26,8 +27,13 @@ class PineconeClient:
 
         self.index_name = index_name
         self.embedding_model = embedding_model
+        self.content_field = (
+            content_field
+            or os.getenv("PINECONE_CONTENT_FIELD")
+            or "chunk_text"
+        )
         self.client = Pinecone(api_key=api_key)
-        self.index = self.client.Index(index_name)
+        self.index = self.client.index(name=index_name)
 
     def embed(self, texts: list[str], input_type: str = "passage"):
         response = self.client.inference.embed(
@@ -52,21 +58,12 @@ class PineconeClient:
 
         return embeddings
 
-    def upsert(self, vectors: list[dict], namespace: str = ""):
-        return self.index.upsert(vectors=vectors, namespace=namespace)
-
-    def query(
-        self,
-        vector: list[float],
-        top_k: int = 10,
-        namespace: str = "",
-        filter: dict | None = None,
-        include_metadata: bool = True,
-    ):
-        return self.index.query(
-            vector=vector,
-            top_k=top_k,
+    def upsert_documents(self, documents: list[dict], namespace: str = "__default__"):
+        """Write document records through Pinecone's Documents API."""
+        if not documents:
+            return None
+        return self.index.documents.upsert(
             namespace=namespace,
-            filter=filter,
-            include_metadata=include_metadata,
+            documents=documents,
         )
+

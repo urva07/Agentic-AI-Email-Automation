@@ -23,9 +23,7 @@ class PDFParser(BaseParser):
             page_contents = []
 
             for page_number, page in enumerate(pdf, start=1):
-
                 page_text = page.get_text("text")
-
                 page_contents.append(
                     f"\n--- Page {page_number} ---\n{page_text}"
                 )
