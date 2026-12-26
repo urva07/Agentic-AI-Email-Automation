@@ -17,9 +17,9 @@ class PostmarkIntegration(EmailSender):
         server_token: str | None = None,
         sender: str | None = None,
     ) -> None:
-        postmark_config = settings.email.postmark
+        postmark_config = settings.email.get("postmark") or {}
         self.server_token = server_token or secret_config.email.postmark_server_token
-        self.sender = sender or postmark_config.sender_email
+        self.sender = sender or postmark_config.get("sender_email")
         if not self.server_token:
             raise ValueError("POSTMARK_SERVER_TOKEN is required")
         if not self.sender:
@@ -56,7 +56,7 @@ class PostmarkIntegration(EmailSender):
         if reply_to:
             message["reply_to"] = reply_to
         selected_stream = (
-            message_stream or settings.email.postmark.message_stream
+            message_stream or (settings.email.get("postmark") or {}).get("message_stream")
         )
         if selected_stream:
             message["message_stream"] = selected_stream

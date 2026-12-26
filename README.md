@@ -125,7 +125,10 @@ for connector and pipeline details.
 Generation reads non-secret configuration from `Generation/settings.json`.
 This file contains server settings, per-agent LLM choices, Pinecone retrieval
 and reranking configuration, context limits, and email provider settings. The
-JSON is loaded into typed dataclasses in `Generation/config/non_secrets/`.
+JSON is validated by Pydantic models in `Generation/config/non_secrets/`. Leaf
+configs with fixed schemas reject unknown fields; agent LLM configs require a
+non-empty `model` but allow additional provider API options. Higher-level
+sections and email settings remain extensible.
 
 Copy the example and fill in credentials for the providers you use:
 
@@ -167,9 +170,9 @@ The Indexing and Generation applications use separate configuration paths:
 | Generation | `Generation/settings.json` | `Generation/.env` |
 
 Generation's `config` package loads `.env` before constructing its categorized
-secret objects, loads the JSON settings into dataclasses, and exposes
+secret objects, validates the JSON settings with Pydantic models, and exposes
 `settings` and `secret_config`. Provider credentials are not part of the
-dataclass settings model.
+non-secret settings model.
 
 ## Tests
 

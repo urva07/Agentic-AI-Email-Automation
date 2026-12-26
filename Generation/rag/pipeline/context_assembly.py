@@ -5,12 +5,11 @@ from utils.logger import logger
 from .state import PipelineState
 
 
-def _document_content(document: dict[str, Any], position: int) -> str:
+def _document_content(document: dict[str, Any]) -> str:
     metadata = document.get("metadata") or {}
     content = document.get("content") or metadata.get("content")
     if not isinstance(content, str) or not content.strip():
-        document_id = document.get("id", position)
-        raise ValueError(f"Retrieved document {document_id!r} has no text content")
+        raise ValueError("Retrieved document has no text content")
     return content.strip()
 
 
@@ -35,7 +34,6 @@ def context_assembly(state: PipelineState) -> dict[str, str]:
 
     logger.info(
         "pipeline.context_assembly.started",
-        document_count=len(documents),
     )
     try:
         context_config = settings.rag_pipeline.context_assembly
@@ -45,7 +43,7 @@ def context_assembly(state: PipelineState) -> dict[str, str]:
         chars_remaining = max_chars
 
         for position, document in enumerate(documents[:max_documents], start=1):
-            content = _document_content(document, position)
+            content = _document_content(document)
             label = _document_label(document, position)
             header = f"[Source {position}: {label}]\n"
             separator = "\n\n" if blocks else ""
@@ -63,13 +61,12 @@ def context_assembly(state: PipelineState) -> dict[str, str]:
     except Exception:
         logger.exception(
             "pipeline.context_assembly.failed",
-            document_count=len(documents),
         )
         raise
 
     context = "".join(blocks)
     logger.info(
         "pipeline.context_assembly.completed",
-        context=context,
+        reason="context_assembled",
     )
     return {"context": context}

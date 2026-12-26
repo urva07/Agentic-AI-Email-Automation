@@ -5,19 +5,23 @@
     },
     "agents": {
         "query_decomposer": {
-            "llm": "openai",
-            "config": {
-                "model": "gpt-6-luna",
-                "reasoning_effort": "none",
-                "temperature": 0.2
+            "llm": {
+                "provider": "openai",
+                "config": {
+                    "model": "gpt-6-luna",
+                    "reasoning_effort": "none",
+                    "temperature": 0.0
+                }
             }
         },
         "mail_generation": {
-            "llm": "openai",
-            "config": {
-                "model": "gpt-6-luna",
-                "reasoning_effort": "none",
-                "temperature": 0.2
+            "llm": {
+                "provider": "openai",
+                "config": {
+                    "model": "gpt-6-luna",
+                    "reasoning_effort": "none",
+                    "temperature": 0.0
+                }
             }
         }
     },

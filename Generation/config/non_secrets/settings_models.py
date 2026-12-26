@@ -1,30 +1,28 @@
-"""Aggregate typed non-secret settings loaded from the JSON configuration."""
+"""Pydantic application settings loaded from Generation/settings.json."""
 
 import json
-from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from .agents import AgentsSettings, load_agent_settings
-from .email import EmailSettings, load_email_settings
-from .rag_pipeline import RAGPipelineSettings, load_rag_pipeline_settings
+from pydantic import BaseModel, ConfigDict
+
+from .agents import AgentsSettings
+from .rag_pipeline import RAGPipelineSettings
 from .service import ServiceSettings
 
 
-@dataclass(frozen=True)
-class AppSettings:
+class AppSettings(BaseModel):
+    """Typed settings with open higher-level sections."""
+
+    model_config = ConfigDict(extra="allow", frozen=True)
+
     service: ServiceSettings
     agents: AgentsSettings
     rag_pipeline: RAGPipelineSettings
-    email: EmailSettings
+    email: dict[str, Any] = {}
 
 
 def load_settings(settings_file: Path) -> AppSettings:
-    """Load JSON settings and construct the typed application settings tree."""
-    raw: dict[str, Any] = json.loads(settings_file.read_text(encoding="utf-8"))
-    return AppSettings(
-        service=ServiceSettings(**raw["service"]),
-        agents=load_agent_settings(raw["agents"]),
-        rag_pipeline=load_rag_pipeline_settings(raw["rag_pipeline"]),
-        email=load_email_settings(raw["email"]),
-    )
+    """Load JSON and validate strict leaf schemas with Pydantic."""
+    raw = json.loads(settings_file.read_text(encoding="utf-8"))
+    return AppSettings.model_validate(raw)

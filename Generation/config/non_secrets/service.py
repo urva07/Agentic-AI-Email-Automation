@@ -1,9 +1,9 @@
 """Non-secret HTTP service settings."""
 
-from dataclasses import dataclass
+from pydantic import BaseModel, ConfigDict, Field
 
 
-@dataclass(frozen=True)
-class ServiceSettings:
-    host: str
-    port: int
+class ServiceSettings(BaseModel):
+    model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
+    host: str = Field(min_length=1)
+    port: int = Field(gt=0, le=65535)

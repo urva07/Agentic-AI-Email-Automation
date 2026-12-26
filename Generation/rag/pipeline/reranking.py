@@ -17,7 +17,6 @@ def reranking(state: PipelineState) -> dict[str, list[dict[str, Any]]]:
     if not isinstance(incoming_email, str) or not incoming_email.strip():
         logger.warning(
             "pipeline.reranking.invalid_input",
-            document_count=len(documents),
         )
         raise ValueError("incoming_email must be a non-empty string for reranking")
 
@@ -26,7 +25,6 @@ def reranking(state: PipelineState) -> dict[str, list[dict[str, Any]]]:
     logger.info(
         "pipeline.reranking.started",
         query=query,
-        document_count=len(documents),
     )
     try:
         reranked_documents = rerank_documents(
@@ -40,13 +38,11 @@ def reranking(state: PipelineState) -> dict[str, list[dict[str, Any]]]:
         logger.exception(
             "pipeline.reranking.failed",
             query=query,
-            document_count=len(documents),
         )
         raise
 
     logger.info(
         "pipeline.reranking.completed",
         query=query,
-        reranked_documents=reranked_documents,
     )
     return {"reranked_documents": reranked_documents}

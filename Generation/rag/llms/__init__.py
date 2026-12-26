@@ -6,8 +6,8 @@ from config import secret_config, settings
 def getLLM(agent_name: str):
     """Create the LLM selected in settings for one RAG agent."""
     agent_config = settings.agents.for_name(agent_name)
-    provider = agent_config.llm.strip().lower()
-    model_config = agent_config.config.to_api_kwargs()
+    provider = agent_config.llm.provider.strip().lower()
+    model_config = agent_config.llm.config.to_api_kwargs()
 
     if provider == "openai":
         from .openAI import getLLM as get_openai_llm

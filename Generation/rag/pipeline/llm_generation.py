@@ -21,7 +21,6 @@ def llm_generation(state: PipelineState) -> dict[str, Any]:
     logger.info(
         "pipeline.llm_generation.started",
         incoming_email=normalized_email,
-        context=context,
     )
 
     try:
@@ -35,7 +34,6 @@ def llm_generation(state: PipelineState) -> dict[str, Any]:
         logger.exception(
             "pipeline.llm_generation.failed",
             incoming_email=normalized_email,
-            context=context,
         )
         raise
 

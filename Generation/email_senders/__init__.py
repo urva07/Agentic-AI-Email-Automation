@@ -10,7 +10,7 @@ from .postmark import PostmarkIntegration
 
 def get_email_sender() -> EmailSender:
     """Construct the email provider selected in application settings."""
-    provider = (settings.email.provider or "").strip().lower()
+    provider = str(settings.email.get("provider") or "").strip().lower()
     if provider == "gmail":
         return GmailIntegration()
     if provider == "postmark":

@@ -32,8 +32,8 @@ class GmailIntegration(EmailSender):
         sender: str | None = None,
         app_password: str | None = None,
     ) -> None:
-        gmail_config = settings.email.gmail
-        sender = sender or gmail_config.sender_email
+        gmail_config = settings.email.get("gmail") or {}
+        sender = sender or gmail_config.get("sender_email")
         app_password = app_password or secret_config.email.gmail_app_password
         if not sender:
             logger.warning("integrations.gmail.missing_sender")
@@ -43,8 +43,8 @@ class GmailIntegration(EmailSender):
             raise ValueError("GMAIL_APP_PASSWORD is required")
         self.sender = _email_address(sender, "sender")
         self._app_password = app_password
-        self.smtp_config = gmail_config.smtp
-        if self.smtp_config.security.upper() != "SSL":
+        self.smtp_config = gmail_config.get("smtp") or {}
+        if self.smtp_config.get("security", "SSL").upper() != "SSL":
             raise ValueError("Gmail SMTP currently requires SSL security")
 
     async def send_email(
@@ -99,9 +99,9 @@ class GmailIntegration(EmailSender):
 
     def _send_message(self, message: EmailMessage) -> None:
         with smtplib.SMTP_SSL(
-            self.smtp_config.host,
-            self.smtp_config.port,
-            timeout=self.smtp_config.timeout_seconds,
+            self.smtp_config.get("host", "smtp.gmail.com"),
+            self.smtp_config.get("port", 465),
+            timeout=self.smtp_config.get("timeout_seconds", 30),
             context=ssl.create_default_context(),
         ) as client:
             client.login(self.sender.addr_spec, self._app_password)
