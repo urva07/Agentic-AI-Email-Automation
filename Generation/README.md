@@ -18,19 +18,19 @@ For a Postman request, send `POST http://127.0.0.1:8000/webhook` with a JSON
 body containing Postmark fields such as `From`, `To`, `Subject`, and `TextBody`
 (or `HtmlBody`). The response contains `subject` and `body` fields.
 
-Set `LLM_PROVIDER=openai` with `OPENAI_API_KEY`, or `LLM_PROVIDER=gemini` with
-`GOOGLE_API_KEY` (or `GEMINI_API_KEY`) in `Generation/.env`. OpenAI defaults to
-`gpt-6-luna`; set `OPENAI_MODEL` to choose another supported model. Gemini
-defaults to `gemini-3.8-flash`; set `GEMINI_MODEL` to choose another supported
-model. Model calls require provider API access and may incur charges. Do not
-commit API keys.
+Configure each agent's LLM provider and API parameters in
+`Generation/settings.json`.
+Copy `.env.example` to `.env` and set provider credentials there. Use
+`OPENAI_API_KEY` for OpenAI,
+or `GOOGLE_API_KEY` (or `GEMINI_API_KEY`) for Gemini. Model calls require provider
+API access and may incur charges. Do not commit API keys.
 
-To send mail, set `EMAIL_PROVIDER` to `gmail` or `postmark` in `Generation/.env`.
-For Gmail, also set `GMAIL_EMAIL` and `GMAIL_APP_PASSWORD`. Generate an app
-password for an account with 2-Step Verification; do not use your normal Google
-password or commit the app password. Gmail SMTP uses TLS on port 465. For
-Postmark, set `POSTMARK_SERVER_TOKEN` and `POSTMARK_SENDER_EMAIL`; optionally set
-`POSTMARK_MESSAGE_STREAM`. For example, from asynchronous Generation code:
+Configure the email provider, sender address, SMTP settings, and Postmark message
+stream in `Generation/settings.json`. Keep credentials in `.env`: use
+`GMAIL_APP_PASSWORD` for Gmail or `POSTMARK_SERVER_TOKEN` for Postmark. Generate
+a Gmail app password for an account with 2-Step Verification; do not use your
+normal Google password or commit the app password. For example, from asynchronous
+Generation code:
 
 The selected sender is initialized when `email_senders` is imported, so its
 provider and credentials must already be configured. `send_email` reuses that
@@ -58,9 +58,10 @@ therefore increase Pinecone request rates. Await `retrieve_documents(...)` and
 run the generation graph with `await graph.ainvoke(...)`. Async connections are
 closed after each retrieval rather than pooled across requests.
 
-All retrieved candidates are sent for reranking, but only up to
-`RAG_CONTEXT_MAX_DOCUMENTS` results (default 5) are returned and logged. The
-same setting limits context assembly; it must be a positive integer.
+All retrieved candidates are sent for reranking, but only up to the configured
+`rag_pipeline.reranking.top_n` results are returned. Context assembly uses the
+`rag_pipeline.context_assembly` limits in
+`Generation/settings.json`.
 
 The retrieval and reranking completion events each log their document list
 once. Other events use counts instead of repeating those lists. Document text

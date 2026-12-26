@@ -1,0 +1,85 @@
+{
+    "service": {
+        "host": "127.0.0.1",
+        "port": 8000
+    },
+    "agents": {
+        "query_decomposer": {
+            "llm": "openai",
+            "config": {
+                "model": "gpt-6-luna",
+                "reasoning_effort": "none",
+                "temperature": 0.2
+            }
+        },
+        "mail_generation": {
+            "llm": "openai",
+            "config": {
+                "model": "gpt-6-luna",
+                "reasoning_effort": "none",
+                "temperature": 0.2
+            }
+        }
+    },
+    "rag_pipeline": {
+        "retrieval": {
+            "vector_database": {
+                "provider": "pinecone",
+                "self_hosted": false,
+                "config": {
+                    "index_name": "agentic-ai-email-automation",
+                    "namespace": "__default__",
+                    "content_field": "chunk_text",
+                    "top_k": 10
+                }
+            },
+            "embedding_model": {
+                "provider": "pinecone",
+                "self_hosted": false,
+                "config": {
+                    "model": "llama-text-embed-v2"
+                }
+            },
+            "max_concurrent_queries": 4
+        },
+        "reranking": {
+            "model": {
+                "provider": "pinecone",
+                "self_hosted": false,
+                "config": {
+                    "model": "bge-reranker-v2-m3",
+                    "rank_field": "content"
+                }
+            },
+            "top_n": 5
+        },
+        "context_assembly": {
+            "max_documents": 5,
+            "max_characters": 12000
+        }
+    },
+    "email": {
+        "provider": "gmail",
+        "gmail": {
+            "sender_email": null,
+            "sender_email_env": "GMAIL_EMAIL",
+            "smtp": {
+                "host": "smtp.gmail.com",
+                "port": 465,
+                "security": "SSL",
+                "timeout_seconds": 30
+            },
+            "credentials_env": {
+                "app_password": "GMAIL_APP_PASSWORD"
+            }
+        },
+        "postmark": {
+            "sender_email": null,
+            "sender_email_env": "POSTMARK_SENDER_EMAIL",
+            "message_stream": null,
+            "credentials_env": {
+                "server_token": "POSTMARK_SERVER_TOKEN"
+            }
+        }
+    }
+}

@@ -1,6 +1,6 @@
 from typing import Any
 
-from config.environment import context_max_documents
+from config import settings
 from integrations.pinecone import rerank_documents
 from utils.logger import logger
 from .state import PipelineState
@@ -22,6 +22,7 @@ def reranking(state: PipelineState) -> dict[str, list[dict[str, Any]]]:
         raise ValueError("incoming_email must be a non-empty string for reranking")
 
     query = incoming_email.strip()
+    reranking_config = settings.rag_pipeline.reranking
     logger.info(
         "pipeline.reranking.started",
         query=query,
@@ -31,7 +32,9 @@ def reranking(state: PipelineState) -> dict[str, list[dict[str, Any]]]:
         reranked_documents = rerank_documents(
             query=query,
             documents=documents,
-            top_n=context_max_documents(),
+            top_n=reranking_config.top_n,
+            model=reranking_config.model.config.model,
+            rank_field=reranking_config.model.config.rank_field,
         )
     except Exception:
         logger.exception(

@@ -1,6 +1,6 @@
 from typing import Any
 
-from config.environment import context_max_documents, positive_int_setting
+from config import settings
 from utils.logger import logger
 from .state import PipelineState
 
@@ -38,8 +38,9 @@ def context_assembly(state: PipelineState) -> dict[str, str]:
         document_count=len(documents),
     )
     try:
-        max_documents = context_max_documents()
-        max_chars = positive_int_setting("RAG_CONTEXT_MAX_CHARS", 12000)
+        context_config = settings.rag_pipeline.context_assembly
+        max_documents = context_config.max_documents
+        max_chars = context_config.max_characters
         blocks: list[str] = []
         chars_remaining = max_chars
 

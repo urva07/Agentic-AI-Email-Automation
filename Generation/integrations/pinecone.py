@@ -1,17 +1,13 @@
 """Pinecone embedding, retrieval, and reranking APIs for generation."""
 
 import asyncio
-import os
 from functools import lru_cache
 from typing import Any, Sequence
 
 from pinecone import AsyncPinecone, Pinecone
 
-from config.environment import load_generation_environment
+from config import secret_config, settings
 from utils.logger import logger
-
-
-load_generation_environment()
 
 
 class PineconeIntegration:
@@ -25,8 +21,17 @@ class PineconeIntegration:
         namespace: str | None = None,
         content_field: str | None = None,
     ) -> None:
-        api_key = api_key or os.getenv("PINECONE_API_KEY")
-        index_name = index_name or os.getenv("PINECONE_INDEX_NAME")
+        retrieval_config = settings.rag_pipeline.retrieval
+        vector_settings = retrieval_config.vector_database
+        embedding_settings = retrieval_config.embedding_model
+        if vector_settings.provider != "pinecone":
+            raise ValueError("Only Pinecone vector databases are currently supported")
+        if embedding_settings.provider != "pinecone":
+            raise ValueError("Only Pinecone embedding models are currently supported")
+        vector_config = vector_settings.config
+        embedding_config = embedding_settings.config
+        api_key = api_key or secret_config.retrieval.pinecone_api_key
+        index_name = index_name or vector_config.index_name
         if not api_key:
             logger.warning("integrations.pinecone.missing_api_key")
             raise ValueError("PINECONE_API_KEY is required")
@@ -36,18 +41,16 @@ class PineconeIntegration:
 
         self.embedding_model = (
             embedding_model
-            or os.getenv("PINECONE_EMBEDDING_MODEL")
-            or "llama-text-embed-v2"
+            or embedding_config.model
         )
         self.namespace = (
             namespace
             if namespace is not None
-            else os.getenv("PINECONE_NAMESPACE") or "__default__"
+            else vector_config.namespace
         )
-        self.content_field = (
-            content_field or os.getenv("PINECONE_CONTENT_FIELD") or "chunk_text"
-        )
-        self.default_top_k = int(os.getenv("PINECONE_TOP_K", "10"))
+        self.content_field = content_field or vector_config.content_field
+        self.default_top_k = vector_config.top_k
+        self.max_concurrent_queries = retrieval_config.max_concurrent_queries
         if self.default_top_k < 1:
             logger.warning(
                 "integrations.pinecone.invalid_default_top_k",
@@ -149,7 +152,7 @@ class PineconeIntegration:
         )
         async with AsyncPinecone(api_key=self.api_key) as client:
             async with await client.index(host=self.index.host) as index:
-                semaphore = asyncio.Semaphore(4)
+                semaphore = asyncio.Semaphore(self.max_concurrent_queries)
 
                 async def search_query(query: str) -> Any:
                     query_options: dict[str, Any] = {
@@ -214,7 +217,7 @@ class PineconeIntegration:
         documents: Sequence[dict[str, Any]],
         top_n: int | None = None,
         model: str | None = None,
-        rank_field: str = "content",
+        rank_field: str | None = None,
     ) -> list[dict[str, Any]]:
         """Rerank retrieved documents against one query with Pinecone inference."""
         if not query.strip():
@@ -224,40 +227,43 @@ class PineconeIntegration:
             logger.debug("integrations.pinecone.reranking_skipped", reason="no_documents")
             return []
 
-        result_limit = len(documents) if top_n is None else top_n
+        rerank_config = settings.rag_pipeline.reranking
+        if rerank_config.model.provider != "pinecone":
+            raise ValueError("Only Pinecone reranking models are currently supported")
+        model_config = rerank_config.model.config
+        result_limit = rerank_config.top_n if top_n is None else top_n
         if result_limit < 1:
             logger.warning("integrations.pinecone.invalid_top_n", top_n=result_limit)
             raise ValueError("top_n must be greater than zero")
         result_limit = min(result_limit, len(documents))
+        selected_model = model or model_config.model
+        selected_rank_field = rank_field or model_config.rank_field
 
         rerank_documents = []
         for position, document in enumerate(documents):
             metadata = document.get("metadata") or {}
-            text = document.get(rank_field, metadata.get(rank_field))
+            text = document.get(
+                selected_rank_field, metadata.get(selected_rank_field)
+            )
             if not isinstance(text, str) or not text.strip():
                 logger.warning(
                     "integrations.pinecone.document_missing_rank_text",
                     document_position=position,
-                    rank_field=rank_field,
+                    rank_field=selected_rank_field,
                 )
                 raise ValueError(
                     f"Document at index {position} is missing text field "
-                    f"{rank_field!r} for reranking"
+                    f"{selected_rank_field!r} for reranking"
                 )
-            rerank_documents.append({rank_field: text})
+            rerank_documents.append({selected_rank_field: text})
 
-        selected_model = (
-            model
-            or os.getenv("PINECONE_RERANK_MODEL")
-            or "bge-reranker-v2-m3"
-        )
         response = self.client.inference.rerank(
             model=selected_model,
             query=query,
             documents=rerank_documents,
             top_n=result_limit,
             return_documents=False,
-            rank_fields=[rank_field],
+            rank_fields=[selected_rank_field],
         )
         results = (
             response.get("data", [])

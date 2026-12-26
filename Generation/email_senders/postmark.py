@@ -1,16 +1,12 @@
 """Send email through Postmark."""
 
-import os
 from typing import Any
 
 import postmark
 
-from config.environment import load_generation_environment
+from config import secret_config, settings
 
 from .base import EmailSender
-
-
-load_generation_environment()
 
 
 class PostmarkIntegration(EmailSender):
@@ -21,8 +17,9 @@ class PostmarkIntegration(EmailSender):
         server_token: str | None = None,
         sender: str | None = None,
     ) -> None:
-        self.server_token = server_token or os.getenv("POSTMARK_SERVER_TOKEN")
-        self.sender = sender or os.getenv("POSTMARK_SENDER_EMAIL")
+        postmark_config = settings.email.postmark
+        self.server_token = server_token or secret_config.email.postmark_server_token
+        self.sender = sender or postmark_config.sender_email
         if not self.server_token:
             raise ValueError("POSTMARK_SERVER_TOKEN is required")
         if not self.sender:
@@ -58,7 +55,9 @@ class PostmarkIntegration(EmailSender):
             message["html_body"] = html_body
         if reply_to:
             message["reply_to"] = reply_to
-        selected_stream = message_stream or os.getenv("POSTMARK_MESSAGE_STREAM")
+        selected_stream = (
+            message_stream or settings.email.postmark.message_stream
+        )
         if selected_stream:
             message["message_stream"] = selected_stream
 

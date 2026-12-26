@@ -3,7 +3,7 @@ from rag.llms import getLLM
 from .prompts import decomposition_prompt
 
 
-llm = getLLM()
+llm = getLLM("query_decomposer")
 
 def chatbot_node(state):
     incoming_email = state["messages"][-1].content

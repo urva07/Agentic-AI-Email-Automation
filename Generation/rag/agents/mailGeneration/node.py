@@ -4,7 +4,7 @@ from .prompts import mail_generation_prompt
 from .state import GeneratedMail
 
 
-llm = getLLM().with_structured_output(GeneratedMail)
+llm = getLLM("mail_generation").with_structured_output(GeneratedMail)
 
 
 def mail_generation_node(state):

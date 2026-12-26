@@ -1,8 +1,6 @@
 """Outbound email providers."""
 
-import os
-
-from config.environment import load_generation_environment
+from config import settings
 from utils.logger import logger
 
 from .base import EmailSender
@@ -11,15 +9,14 @@ from .postmark import PostmarkIntegration
 
 
 def get_email_sender() -> EmailSender:
-    """Construct the email provider selected by EMAIL_PROVIDER."""
-    load_generation_environment()
-    provider = os.getenv("EMAIL_PROVIDER", "").strip().lower()
+    """Construct the email provider selected in application settings."""
+    provider = (settings.email.provider or "").strip().lower()
     if provider == "gmail":
         return GmailIntegration()
     if provider == "postmark":
         return PostmarkIntegration()
     logger.warning("email_senders.invalid_provider")
-    raise ValueError("EMAIL_PROVIDER must be 'gmail' or 'postmark'")
+    raise ValueError("settings.email.provider must be 'gmail' or 'postmark'")
 
 
 _email_sender = get_email_sender()

@@ -1,21 +1,26 @@
 """Chat model selection for the Generation RAG agents."""
 
-import os
-
-from config.environment import load_generation_environment
+from config import secret_config, settings
 
 
-def getLLM():
-    """Create the chat model selected by ``LLM_PROVIDER``."""
-    load_generation_environment()
-    provider = os.getenv("LLM_PROVIDER", "openai").strip().lower()
+def getLLM(agent_name: str):
+    """Create the LLM selected in settings for one RAG agent."""
+    agent_config = settings.agents.for_name(agent_name)
+    provider = agent_config.llm.strip().lower()
+    model_config = agent_config.config.to_api_kwargs()
 
     if provider == "openai":
         from .openAI import getLLM as get_openai_llm
 
-        return get_openai_llm()
+        api_key = secret_config.llm.openai_api_key
+        if not api_key:
+            raise ValueError("OPENAI_API_KEY is required for the selected agent")
+        return get_openai_llm(api_key=api_key, **model_config)
     if provider in {"gemini", "google"}:
         from .gemini import getGeminiLLM
 
-        return getGeminiLLM()
-    raise ValueError("LLM_PROVIDER must be 'openai' or 'gemini'")
+        api_key = secret_config.llm.google_api_key
+        if not api_key:
+            raise ValueError("GOOGLE_API_KEY or GEMINI_API_KEY is required")
+        return getGeminiLLM(api_key=api_key, **model_config)
+    raise ValueError(f"Unsupported LLM provider {provider!r} for agent {agent_name!r}")
