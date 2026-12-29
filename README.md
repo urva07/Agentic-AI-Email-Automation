@@ -95,7 +95,7 @@ environment, then install both:
 python3 -m venv .venv
 source .venv/bin/activate
 python -m pip install -e "./Indexing[dev]"
-python -m pip install -r Generation/requirements.txt
+python -m pip install -e ./Generation
 ```
 
 The root `.gitignore` excludes `.venv/`, `.env`, Python bytecode, and common

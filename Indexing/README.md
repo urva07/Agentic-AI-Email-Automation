@@ -111,9 +111,14 @@ From the repository root:
 ```bash
 python -m venv .venv
 source .venv/bin/activate
-pip install -e "./RAG[dev]"
-cd RAG
+cd Indexing
+pip install -e ".[dev]"
 ```
+
+Alternatively, install only runtime dependencies with
+`pip install -r requirements.text`. Without an editable installation, run the
+application with `PYTHONPATH=src python -m app`. Keep the dependency versions
+in `requirements.text` aligned with `pyproject.toml`.
 
 Copy `.env.example` to `.env`, configure Pinecone, and place supported documents
 in `data`. Remove `data/.gitkeep` locally, then run:

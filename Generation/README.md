@@ -5,7 +5,7 @@ Requires Python 3.11 or newer. From the repository root:
 ```bash
 python -m venv .venv
 source .venv/bin/activate
-python -m pip install -r Generation/requirements.txt
+python -m pip install -e ./Generation
 python Generation/server.py
 ```
 

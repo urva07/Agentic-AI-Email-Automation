@@ -26,8 +26,15 @@ def run_pipeline() -> Iterator[list]:
 
 def main() -> None:
     load_environment()
-    batches = sum(1 for _ in run_pipeline())
-    print(f"Indexed {batches} non-empty batches.")
+    while True:
+        try:
+            input("Press Enter to start the indexing pipeline (Ctrl+C to exit)... ")
+        except EOFError:
+            print("No interactive input available; exiting.")
+            return
+
+        batches = sum(1 for _ in run_pipeline())
+        print(f"Indexed {batches} non-empty batches.")
 
 
 if __name__ == "__main__":

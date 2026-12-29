@@ -1,6 +1,6 @@
 {
     "service": {
-        "host": "127.0.0.1",
+        "host": "0.0.0.0",
         "port": 8000
     },
     "agents": {
@@ -41,7 +41,7 @@
                 "provider": "pinecone",
                 "self_hosted": false,
                 "config": {
-                    "model": "llama-text-embed-v2"
+                    "model": "text-embedding-3-small"
                 }
             },
             "max_concurrent_queries": 4
@@ -65,7 +65,7 @@
     "email": {
         "provider": "gmail",
         "gmail": {
-            "sender_email": null,
+            "sender_email": "upatel1324@gmail.com",
             "sender_email_env": "GMAIL_EMAIL",
             "smtp": {
                 "host": "smtp.gmail.com",

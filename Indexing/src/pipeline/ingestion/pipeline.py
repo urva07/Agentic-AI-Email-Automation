@@ -1,6 +1,7 @@
 """Compose connector retrieval and parser stages."""
 
 from collections.abc import Iterable, Iterator, Mapping
+from concurrent.futures import ThreadPoolExecutor
 from typing import Any
 
 from config import config
@@ -57,9 +58,13 @@ class IngestionPipeline:
             str,
             type[BaseParser] | BaseParser,
         ] | None = None,
+        max_workers: int = 1,
     ) -> None:
+        if max_workers < 1:
+            raise ValueError("max_workers must be greater than zero")
         self.connectors = tuple(_build_connectors() if connectors is None else connectors)
         self.parser_registry = parser_registry
+        self.max_workers = max_workers
 
     @staticmethod
     def _document_value(document: Any, key: str, default: Any = None) -> Any:
@@ -90,21 +95,46 @@ class IngestionPipeline:
             else:
                 yield from parsed_documents
 
+    def _parse_document(self, document: Any) -> list[Any]:
+        """Parse one document and collect its outputs for ordered parallel use."""
+        parsed_documents = self._get_parser(document).parse(document)
+        if isinstance(parsed_documents, Mapping):
+            return [parsed_documents]
+        return list(parsed_documents)
+
     def run(
         self,
         checkpoint: Any = None,
     ) -> Iterator[list[Any]]:
         """Yield parsed batches; non-None checkpoints require connector support."""
-        for connector in self.connectors:
-            batches = (
-                connector.fetch()
-                if checkpoint is None
-                else connector.fetch(checkpoint=checkpoint)
-            )
-            for batch in batches:
-                parsed_batch = list(self.process_batch(batch))
-                if parsed_batch:
-                    yield parsed_batch
+        if self.max_workers == 1:
+            for connector in self.connectors:
+                batches = (
+                    connector.fetch()
+                    if checkpoint is None
+                    else connector.fetch(checkpoint=checkpoint)
+                )
+                for batch in batches:
+                    parsed_batch = list(self.process_batch(batch))
+                    if parsed_batch:
+                        yield parsed_batch
+            return
+
+        with ThreadPoolExecutor(max_workers=self.max_workers) as executor:
+            for connector in self.connectors:
+                batches = (
+                    connector.fetch()
+                    if checkpoint is None
+                    else connector.fetch(checkpoint=checkpoint)
+                )
+                for batch in batches:
+                    parsed_batch = [
+                        parsed_document
+                        for document_outputs in executor.map(self._parse_document, batch)
+                        for parsed_document in document_outputs
+                    ]
+                    if parsed_batch:
+                        yield parsed_batch
 
 
 def run_ingestion_pipeline(
@@ -114,9 +144,11 @@ def run_ingestion_pipeline(
         type[BaseParser] | BaseParser,
     ] | None = None,
     checkpoint: Any = None,
+    max_workers: int = 1,
 ) -> Iterator[list[Any]]:
     """Create a pipeline and yield downstream-ready batches."""
     yield from IngestionPipeline(
         connectors,
         parser_registry=parser_registry,
+        max_workers=max_workers,
     ).run(checkpoint=checkpoint)

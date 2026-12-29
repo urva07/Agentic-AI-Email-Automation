@@ -4,10 +4,7 @@ from typing import Any
 
 from fastapi import APIRouter
 
-if __package__ == "routes":
-    from controllers.webhook import receive_inbound_email
-else:
-    from ..controllers.webhook import receive_inbound_email
+from controllers.webhook import receive_inbound_email
 
 
 router = APIRouter()

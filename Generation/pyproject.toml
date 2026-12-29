@@ -1,0 +1,40 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "email-automation-generation"
+version = "0.1.0"
+description = "Generation API for agentic RAG email automation."
+requires-python = ">=3.11"
+dependencies = [
+    "fastapi>=0.115,<1",
+    "langchain-openai>=1.0,<2",
+    "langchain-google-genai>=2.1,<5",
+    "langgraph>=1.0,<2",
+    "postmark-python>=0.3,<0.4",
+    "pinecone>=10.1,<12",
+    "python-dotenv>=1.0,<2",
+    "pydantic>=2.7,<3",
+    "structlog>=24.1,<26",
+    "uvicorn>=0.30,<1",
+]
+
+[tool.setuptools]
+py-modules = ["app", "server"]
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = [
+    "config*",
+    "controllers*",
+    "email_senders*",
+    "errors*",
+    "integrations*",
+    "middlewares*",
+    "rag*",
+    "routes*",
+    "services*",
+    "utils*",
+    "validators*",
+ ]

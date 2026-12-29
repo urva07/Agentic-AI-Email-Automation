@@ -1,0 +1,30 @@
+services:
+  indexing:
+    build:
+      context: ./Indexing
+    stdin_open: true
+    tty: true
+    env_file:
+      - path: ./Indexing/.env
+        required: false
+    command: ["python", "src/app.py"]
+    volumes:
+      - ./Indexing:/app
+      - indexing-deps:/usr/local/lib/python3.11/site-packages
+
+  generation:
+    build:
+      context: ./Generation
+    env_file:
+      - path: ./Generation/.env
+        required: false
+    ports:
+      - "8000:8000"
+    command: ["python", "server.py"]
+    volumes:
+      - ./Generation:/app
+      - generation-deps:/usr/local/lib/python3.11/site-packages
+
+volumes:
+  indexing-deps:
+  generation-deps:

@@ -3,7 +3,9 @@
 from html import unescape
 from html.parser import HTMLParser
 from typing import Any
+from email_senders.gmail import send_email
 from rag.pipeline.graph import graph
+from utils.logger import logger
 
 
 class _EmailHTMLParser(HTMLParser):
@@ -57,7 +59,7 @@ def _postmark_email_text(payload: dict[str, Any]) -> str:
 
 
 async def handle_inbound_email(payload: dict[str, Any]) -> dict[str, str]:
-    """Generate an email draft from a Postmark inbound notification."""
+    """Generate and send an email reply to the original sender."""
     incoming_email = _postmark_email_text(payload)
     result = await graph.ainvoke({"incoming_email": incoming_email})
     generated_mail = result.get("generated_mail")
@@ -68,4 +70,11 @@ async def handle_inbound_email(payload: dict[str, Any]) -> dict[str, str]:
     body = generated_mail.get("body")
     if not isinstance(subject, str) or not isinstance(body, str):
         raise RuntimeError("Generation pipeline returned an invalid email")
+
+    sender = payload.get("From")
+    if not isinstance(sender, str) or not sender.strip():
+        raise ValueError("Postmark payload must include a sender in From")
+
+    await send_email(to=sender.strip(), subject=subject, text_body=body)
+    logger.info("services.webhook.reply_sent")
     return {"subject": subject, "body": body}
